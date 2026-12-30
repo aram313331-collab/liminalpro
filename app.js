@@ -1,70 +1,224 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>liminalPRO — Архив Уровней</title>
-  <style>
-    body { background: #14130e; color: #e6dca8; font-family: 'Courier New', monospace; margin: 0; padding: 15px; line-height: 1.5; }
-    header { border-bottom: 2px dashed #6e663d; padding-bottom: 10px; margin-bottom: 20px; text-align: center; user-select: none; }
-    h1 { margin: 0; color: #f5e693; letter-spacing: 2px; cursor: pointer; }
-    .subtitle { font-size: 12px; color: #9c925e; margin-top: 4px; }
-    .box { background: #1f1d14; border: 1px solid #595230; padding: 15px; margin-bottom: 20px; border-radius: 4px; }
-    .protocol-note { font-size: 12px; color: #b5a347; background: #14130e; border-left: 3px solid #b5a347; padding: 8px 10px; margin-bottom: 12px; }
-    input, textarea, select { width: 100%; box-sizing: border-box; background: #0f0e0a; border: 1px solid #6e663d; color: #f5e693; font-family: inherit; padding: 10px; margin: 5px 0 12px; font-size: 14px; }
-    button.main-btn { width: 100%; background: #b5a347; color: #14130e; border: none; padding: 12px; font-family: inherit; font-weight: bold; font-size: 15px; cursor: pointer; }
-    button.main-btn:disabled { background: #595230; cursor: not-allowed; }
-    .error { background: #2b1111; border: 1px solid #ff5959; color: #ff8585; font-size: 13px; padding: 10px; margin-bottom: 12px; display: none; }
-    .story { background: #1c1a12; border: 1px solid #38331e; border-left: 4px solid #b5a347; padding: 14px; margin-bottom: 18px; }
-    .story.quarantine { border-color: #ff5959; background: #241414; }
-    .story-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12px; color: #9c925e; border-bottom: 1px dashed #38331e; padding-bottom: 6px; margin-bottom: 10px; }
-    .story-title-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .story-title { font-size: 18px; font-weight: bold; color: #f5e693; margin: 0; }
-    .rank-badge { font-size: 11px; padding: 2px 6px; border-radius: 3px; font-weight: bold; text-transform: uppercase; border: 1px solid currentColor; }
-    .rank-unverified { color: #888; }
-    .rank-common { color: #e0e0e0; }
-    .rank-normal { color: #66cc66; }
-    .rank-medium { color: #4db8ff; }
-    .rank-minipopular { color: #3385ff; }
-    .rank-popular { color: #c266ff; }
-    .rank-wellknown { color: #ffcc00; }
-    .rank-legend { color: #ff3333; box-shadow: 0 0 8px rgba(255,51,51,0.6); }
-    .story-text { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; color: #e6dca8; margin-bottom: 12px; }
-    .story-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #38331e; padding-top: 8px; font-size: 12px; }
-    .act-btn { background: #0f0e0a; border: 1px solid #6e663d; color: #f5e693; padding: 5px 10px; font-family: inherit; font-size: 12px; cursor: pointer; }
-    .act-btn.liked { background: #3d371a; border-color: #f5e693; }
-    .report-btn { background: transparent; border: 1px solid #593030; color: #b86b6b; padding: 5px 8px; font-family: inherit; font-size: 11px; cursor: pointer; }
-    .danger-high { color: #ff5959; font-weight: bold; }
-    .danger-mid { color: #ffae42; font-weight: bold; }
-    .danger-low { color: #66cc66; font-weight: bold; }
-  </style>
-</head>
-<body>
+const HOST = "https://" + "firestore." + "googleapis" + ".com";
+const PROJECT_ID = "liminalpro-68308";
+const BASE_URL = `${HOST}/v1/projects/${PROJECT_ID}/databases/(default)/documents/stories`;
 
-  <header>
-    <h1 id="logoTitle">[ liminalPRO ]</h1>
-    <div class="subtitle">ОБЛАЧНЫЙ АРХИВ ЗАКУЛИСЬЯ // ПРОТОКОЛ v2.2</div>
-  </header>
+function getRank(likes) {
+  if (likes >= 10000) return { label: "every yard knows", cls: "rank-legend" };
+  if (likes >= 1000) return { label: "well-known", cls: "rank-wellknown" };
+  if (likes >= 500) return { label: "popular", cls: "rank-popular" };
+  if (likes >= 200) return { label: "mini-popular", cls: "rank-minipopular" };
+  if (likes >= 100) return { label: "medium", cls: "rank-medium" };
+  if (likes >= 50) return { label: "normal", cls: "rank-normal" };
+  if (likes >= 20) return { label: "common", cls: "rank-common" };
+  return { label: "unverified", cls: "rank-unverified" };
+}
 
-  <div class="box">
-    <div style="margin-bottom:8px; font-weight:bold;">+ НОВЫЙ ДОКУМЕНТ ОБ УРОВНЕ</div>
-    <div class="protocol-note">ПРОТОКОЛ: Строго научный стиль (до 5000 симв.). Сленг и мат блокируются. Защита от жалоб — 24 часа.</div>
-    <div id="errorMsg" class="error"></div>
-    <input type="text" id="title" maxlength="100" placeholder="Код и название (например: Уровень 1 — Endlesscore)">
-    <select id="danger">
-      <option value="danger-low">Класс 0: Безопасно</option>
-      <option value="danger-mid">Класс 2: Нестабильно / Опасно</option>
-      <option value="danger-high">Класс 5: Смертельно опасно</option>
-      <option value="danger-mid">Класс ?: Неопределённый</option>
-    </select>
-    <input type="text" id="author" maxlength="40" placeholder="Позывной исследователя (ник)">
-    <textarea id="content" rows="6" maxlength="5000" placeholder="Опишите локацию, класс сложности, сущностей и выходы..."></textarea>
-    <button id="submitBtn" class="main-btn" onclick="addStory()">ЗАГРУЗИТЬ В ОБЛАЧНЫЙ АРХИВ</button>
-  </div>
+const EXACT = ["чел","челик","рофл","баганый","багнутый","кринж","лол","кек","имба","хз","фича","пофиг","нафиг","прикол","крутяк","афигеть","офигеть","жесть","капец","блин","короче","типа","чувак","бро","спам"];
+const ROOTS = ["казино","ставки","подписывайся","телеграм","тгканал","заработок","хуй","хуе","хуя","пизд","еба","ебл","ёб","бля","сук","сучк","муд","гандон","пидор"];
 
-  <div id="statusLine" style="text-align:center; font-size:12px; color:#9c925e; margin-bottom:15px;">Подключение к серверу...</div>
-  <div id="feed"></div>
+function norm(s) {
+  return s.toLowerCase()
+    .replace(/0/g,'о').replace(/3/g,'з').replace(/4/g,'ч').replace(/6/g,'б')
+    .replace(/@/g,'а').replace(/a/g,'а').replace(/e/g,'е').replace(/o/g,'о')
+    .replace(/p/g,'р').replace(/c/g,'с').replace(/y/g,'у').replace(/x/g,'х')
+    .replace(/k/g,'к').replace(/m/g,'м').replace(/t/g,'т')
+    .replace(/[^а-яё]/g,'');
+}
 
-  <script type="module" src="app.js"></script>
-</body>
-</html>
+function checkText(txt) {
+  for (let w of txt.split(/\s+/)) {
+    let c = norm(w);
+    if (!c) continue;
+    if (EXACT.includes(c)) return w;
+    for (let r of ROOTS) if (c.includes(r)) return w;
+  }
+  return null;
+}
+
+window.addStory = async () => {
+  const title = document.getElementById('title').value.trim();
+  const sel = document.getElementById('danger');
+  const danger = sel.value;
+  const dangerText = sel.options[sel.selectedIndex].text;
+  const author = document.getElementById('author').value.trim() || "Агент";
+  const text = document.getElementById('content').value.trim();
+  const err = document.getElementById('errorMsg');
+  const btn = document.getElementById('submitBtn');
+
+  const last = Number(localStorage.getItem('last_post')) || 0;
+  const now = Date.now();
+  if (now - last < 30000) {
+    err.textContent = "[ЗАЩИТА]: Подождите " + Math.ceil((30000 - (now - last)) / 1000) + " сек.";
+    err.style.display = "block";
+    return;
+  }
+  if (!title || !text) {
+    err.textContent = "[ОШИБКА]: Заполните название и текст.";
+    err.style.display = "block";
+    return;
+  }
+  const bad = checkText(title + " " + author + " " + text);
+  if (bad) {
+    err.textContent = "[ОТКАЗ]: Ненаучное слово: «" + bad + "».";
+    err.style.display = "block";
+    return;
+  }
+
+  err.style.display = "none";
+  btn.disabled = true;
+  btn.textContent = "ЗАГРУЗКА...";
+
+  const bodyData = {
+    fields: {
+      title: { stringValue: title },
+      danger: { stringValue: danger },
+      dangerText: { stringValue: dangerText },
+      author: { stringValue: author },
+      text: { stringValue: text },
+      likes: { integerValue: "1" },
+      reports: { integerValue: "0" },
+      immune: { booleanValue: false },
+      createdAt: { integerValue: String(now) }
+    }
+  };
+
+  try {
+    const res = await fetch(BASE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyData)
+    });
+    if (!res.ok) throw new Error("Ошибка записи (" + res.status + ")");
+    localStorage.setItem('last_post', now);
+    document.getElementById('title').value = "";
+    document.getElementById('content').value = "";
+    await loadStories();
+  } catch (e) {
+    err.textContent = "[ОШИБКА СЕТИ]: " + e.message;
+    err.style.display = "block";
+  }
+  btn.disabled = false;
+  btn.textContent = "ЗАГРУЗИТЬ В ОБЛАЧНЫЙ АРХИВ";
+};
+
+window.likeStory = async (docName, currentLikes) => {
+  let arr = JSON.parse(localStorage.getItem("liked") || "[]");
+  if (arr.includes(docName)) return;
+  arr.push(docName);
+  localStorage.setItem("liked", JSON.stringify(arr));
+  await fetch(`${HOST}/v1/${docName}?updateMask.fieldPaths=likes`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { likes: { integerValue: String(currentLikes + 1) } } })
+  });
+  loadStories();
+};
+
+window.reportStory = async (docName, currentReports) => {
+  let arr = JSON.parse(localStorage.getItem("rep") || "[]");
+  if (arr.includes(docName)) return alert("Жалоба уже учтена.");
+  if (!confirm("Отправить жалобу на документ?")) return;
+  arr.push(docName);
+  localStorage.setItem("rep", JSON.stringify(arr));
+  await fetch(`${HOST}/v1/${docName}?updateMask.fieldPaths=reports`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { reports: { integerValue: String(currentReports + 1) } } })
+  });
+  loadStories();
+};
+
+async function runYearlyZavipe(items) {
+  const today = new Date();
+  const isJanFirst = (today.getMonth() === 0 && today.getDate() === 1);
+  const zavipeKey = "zavipe_done_" + today.getFullYear();
+  if (!isJanFirst || localStorage.getItem(zavipeKey)) return;
+
+  localStorage.setItem(zavipeKey, "true");
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
+  for (let s of items) {
+    if (!s.immune && s.likes <= 3 && (now - s.createdAt > thirtyDaysMs)) {
+      await fetch(`${HOST}/v1/${s.name}`, { method: "DELETE" });
+    }
+  }
+}
+
+function esc(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+async function loadStories() {
+  const status = document.getElementById("statusLine");
+  try {
+    const res = await fetch(`${BASE_URL}?pageSize=100`);
+    if (!res.ok) throw new Error("Код " + res.status);
+    const data = await res.json();
+    const docs = data.documents || [];
+
+    const items = docs.map(d => {
+      const f = d.fields || {};
+      return {
+        name: d.name,
+        title: f.title?.stringValue || "Без названия",
+        danger: f.danger?.stringValue || "danger-mid",
+        dangerText: f.dangerText?.stringValue || "Класс ?",
+        author: f.author?.stringValue || "Агент",
+        text: f.text?.stringValue || "",
+        likes: Number(f.likes?.integerValue || 1),
+        reports: Number(f.reports?.integerValue || 0),
+        immune: Boolean(f.immune?.booleanValue),
+        createdAt: Number(f.createdAt?.integerValue || 0)
+      };
+    });
+
+    items.sort((a, b) => b.createdAt - a.createdAt);
+    status.textContent = "АРХИВ ОНЛАЙН // ДОКУМЕНТОВ: " + items.length;
+    renderStories(items);
+    runYearlyZavipe(items);
+  } catch (e) {
+    status.textContent = "[ОШИБКА БАЗЫ]: " + e.message;
+  }
+}
+
+function renderStories(items) {
+  const feed = document.getElementById('feed');
+  const liked = JSON.parse(localStorage.getItem("liked") || "[]");
+  const now = Date.now();
+  feed.innerHTML = items.length ? "" : "<div style='text-align:center;color:#9c925e;'>Архив пока пуст. Загрузите первый документ!</div>";
+
+  for (let s of items) {
+    const immune = s.immune || s.likes >= 20;
+    const quar = !immune && s.reports >= 5;
+    if (quar) continue;
+
+    const rk = getRank(s.likes);
+    const canRep = !immune && ((now - s.createdAt) / 3600000 >= 24);
+    let repBtn = immune
+      ? "<span style='color:#66cc66;'>🛡 КАНОН</span>"
+      : (!canRep
+          ? "<span style='color:#6e663d;'>⏳ Защита 24ч</span>"
+          : `<button class='report-btn' onclick="reportStory('${s.name}',${s.reports})">[!] Жалоба (${s.reports}/5)</button>`);
+
+    feed.innerHTML += `
+      <div class='story ${quar ? "quarantine" : ""}'>
+        <div class='story-header'>
+          <span class='${esc(s.danger)}'>${esc(s.dangerText)}</span>
+          <span>Агент: ${esc(s.author)}</span>
+        </div>
+        <div class='story-title-row'>
+          <div class='story-title'>${esc(s.title)}</div>
+          <span class='rank-badge ${rk.cls}'>${rk.label}</span>
+        </div>
+        <div class='story-text'>${esc(s.text)}</div>
+        <div class='story-actions'>
+          <button class='act-btn ${liked.includes(s.name) ? "liked" : ""}' onclick="likeStory('${s.name}',${s.likes})">▲ Достоверно (${s.likes})</button>
+          ${repBtn}
+        </div>
+      </div>`;
+  }
+}
+
+loadStories();
+setInterval(loadStories, 15000);
