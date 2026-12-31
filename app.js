@@ -66,7 +66,7 @@ window.addStory = async () => {
 
   err.style.display = "none";
   btn.disabled = true;
-  btn.textContent = "ЗАГРУЗКА...";
+  btn.textContent = "ИЩЕМ ДОКУМЕНТЫ...";
 
   const bodyData = {
     fields: {
@@ -94,11 +94,11 @@ window.addStory = async () => {
     document.getElementById('content').value = "";
     await loadStories();
   } catch (e) {
-    err.textContent = "[ОШИБКА СЕТИ]: " + e.message;
+    err.textContent = "[СЪЕЛИ КАБЕЛЬ СЕТИ]: " + e.message;
     err.style.display = "block";
   }
   btn.disabled = false;
-  btn.textContent = "ЗАГРУЗИТЬ В ОБЛАЧНЫЙ АРХИВ";
+  btn.textContent = "ДАТЬ ДОКУМЕНТЫ ВСЕМ";
 };
 
 window.likeStory = async (docName, currentLikes) => {
@@ -196,9 +196,9 @@ function renderStories(items) {
     const rk = getRank(s.likes);
     const canRep = !immune && ((now - s.createdAt) / 3600000 >= 24);
     let repBtn = immune
-      ? "<span style='color:#66cc66;'>🛡 КАНОН</span>"
+      ? "<span style='color:#66cc66;'>документ канон</span>"
       : (!canRep
-          ? "<span style='color:#6e663d;'>⏳ Защита 24ч</span>"
+          ? "<span style='color:#6e663d;'>документ защищён 24ч</span>"
           : `<button class='report-btn' onclick="reportStory('${s.name}',${s.reports})">[!] Жалоба (${s.reports}/5)</button>`);
 
     feed.innerHTML += `
