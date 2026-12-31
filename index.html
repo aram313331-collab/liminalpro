@@ -43,23 +43,23 @@
 
   <header>
     <h1 id="logoTitle">[ liminalPRO ]</h1>
-    <div class="subtitle">ОБЛАЧНЫЙ АРХИВ ЗАКУЛИСЬЯ // ПРОТОКОЛ v2.2</div>
+    <div class="subtitle">ДОКУМЕНТЫ ПО ЛИМИНАЛЬНЫМ ПРОСТРАНСТВАМ! // ПРОТОКОЛ v2.2</div>
   </header>
 
   <div class="box">
     <div style="margin-bottom:8px; font-weight:bold;">+ НОВЫЙ ДОКУМЕНТ ОБ УРОВНЕ</div>
-    <div class="protocol-note">ПРОТОКОЛ: Строго научный стиль (до 5000 симв.). Сленг и мат блокируются. Защита от жалоб — 24 часа.</div>
+    <div class="protocol-note">ПРОТОКОЛ: Строго научный стиль (до 5000 симв.). Сленг и мат блокируются. Защита от жалоб — 24 часа. Каждый год мини-вайп, удаляются документы с рейтингом ниже 3</div>
     <div id="errorMsg" class="error"></div>
-    <input type="text" id="title" maxlength="100" placeholder="Код и название (например: Уровень 1 — Endlesscore)">
+    <input type="text" id="title" maxlength="100" placeholder="название документа">
     <select id="danger">
       <option value="danger-low">Класс 0: Безопасно</option>
       <option value="danger-mid">Класс 2: Нестабильно / Опасно</option>
       <option value="danger-high">Класс 5: Смертельно опасно</option>
-      <option value="danger-mid">Класс ?: Неопределённый</option>
+      <option value="danger-mid">Класс ?: Неизвестно</option>
     </select>
-    <input type="text" id="author" maxlength="40" placeholder="Позывной исследователя (ник)">
+    <input type="text" id="author" maxlength="40" placeholder="Учённый (ник)">
     <textarea id="content" rows="6" maxlength="5000" placeholder="Опишите локацию, класс сложности, сущностей и выходы..."></textarea>
-    <button id="submitBtn" class="main-btn" onclick="addStory()">ЗАГРУЗИТЬ В ОБЛАЧНЫЙ АРХИВ</button>
+    <button id="submitBtn" class="main-btn" onclick="addStory()">ОТПРАВИТЬ ВСЕМ</button>
   </div>
 
   <div id="statusLine" style="text-align:center; font-size:12px; color:#9c925e; margin-bottom:15px;">Подключение к серверу...</div>
