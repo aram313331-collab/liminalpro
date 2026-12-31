@@ -140,7 +140,7 @@ async function runYearlyZavipe(items) {
 
   for (let s of items) {
     if (!s.immune && s.likes <= 3 && (now - s.createdAt > thirtyDaysMs)) {
-      await fetch(`${HOST}/v1/${s.name}`, { method: "DELETE" });
+      await fetch(`${HOST}/v1/${s.name}`, { method: "УДАЛИТЬ" });
     }
   }
 }
@@ -164,7 +164,7 @@ async function loadStories() {
         title: f.title?.stringValue || "Без названия",
         danger: f.danger?.stringValue || "danger-mid",
         dangerText: f.dangerText?.stringValue || "Класс ?",
-        author: f.author?.stringValue || "Агент",
+        author: f.author?.stringValue || "Учённый",
         text: f.text?.stringValue || "",
         likes: Number(f.likes?.integerValue || 1),
         reports: Number(f.reports?.integerValue || 0),
@@ -174,7 +174,7 @@ async function loadStories() {
     });
 
     items.sort((a, b) => b.createdAt - a.createdAt);
-    status.textContent = "АРХИВ ОНЛАЙН // ДОКУМЕНТОВ: " + items.length;
+    status.textContent = "ДОСТУПНЫХ ДОКУМЕНТОВ: " + items.length;
     renderStories(items);
     runYearlyZavipe(items);
   } catch (e) {
@@ -199,7 +199,7 @@ function renderStories(items) {
       ? "<span style='color:#66cc66;'>документ канон</span>"
       : (!canRep
           ? "<span style='color:#6e663d;'>документ защищён 24ч</span>"
-          : `<button class='report-btn' onclick="reportStory('${s.name}',${s.reports})">[!] Жалоба (${s.reports}/5)</button>`);
+          : `<button class='report-btn' onclick="reportStory('${s.name}',${s.reports})">[!] пожаловаться (${s.reports}/5)</button>`);
 
     feed.innerHTML += `
       <div class='story ${quar ? "quarantine" : ""}'>
@@ -213,7 +213,7 @@ function renderStories(items) {
         </div>
         <div class='story-text'>${esc(s.text)}</div>
         <div class='story-actions'>
-          <button class='act-btn ${liked.includes(s.name) ? "liked" : ""}' onclick="likeStory('${s.name}',${s.likes})">▲ Достоверно (${s.likes})</button>
+          <button class='act-btn ${liked.includes(s.name) ? "liked" : ""}' onclick="likeStory('${s.name}',${s.likes})">👍 лайк (${s.likes})</button>
           ${repBtn}
         </div>
       </div>`;
