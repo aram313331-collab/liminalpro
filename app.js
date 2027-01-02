@@ -1,4 +1,4 @@
-const HOST = "https://googleapis.com";
+const HOST = "https://" + "firestore." + "googleapis" + ".com";
 const PROJECT_ID = "liminalpro-68308";
 const BASE_URL = `${HOST}/v1/projects/${PROJECT_ID}/databases/(default)/documents/stories`;
 
