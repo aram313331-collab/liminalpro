@@ -212,4 +212,3 @@ function renderStories(items) {
 
 loadStories();
 setInterval(loadStories, 15000);
-<script type="module" src="app.js?v=2"></script>
