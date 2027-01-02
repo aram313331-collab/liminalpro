@@ -1,6 +1,8 @@
-const HOST = "https://" + "firestore." + "googleapis" + ".com";
+const HOST = "https://googleapis.com";
 const PROJECT_ID = "liminalpro-68308";
 const BASE_URL = `${HOST}/v1/projects/${PROJECT_ID}/databases/(default)/documents/stories`;
+
+const ALLOWED_DANGER = ["danger-low", "danger-mid", "danger-high"];
 
 function getRank(likes) {
   if (likes >= 10000) return { label: "every yard knows", cls: "rank-legend" };
@@ -38,7 +40,7 @@ function checkText(txt) {
 window.addStory = async () => {
   const title = document.getElementById('title').value.trim();
   const sel = document.getElementById('danger');
-  const danger = sel.value;
+  const danger = ALLOWED_DANGER.includes(sel.value) ? sel.value : "danger-mid";
   const dangerText = sel.options[sel.selectedIndex].text;
   const author = document.getElementById('author').value.trim() || "Агент";
   const text = document.getElementById('content').value.trim();
@@ -66,7 +68,7 @@ window.addStory = async () => {
 
   err.style.display = "none";
   btn.disabled = true;
-  btn.textContent = "ИЩЕМ ДОКУМЕНТЫ...";
+  btn.textContent = "ОТПРАВКА В АРХИВ...";
 
   const bodyData = {
     fields: {
@@ -98,7 +100,7 @@ window.addStory = async () => {
     err.style.display = "block";
   }
   btn.disabled = false;
-  btn.textContent = "ДАТЬ ДОКУМЕНТЫ ВСЕМ";
+  btn.textContent = "ОТПРАВИТЬ ВСЕМ";
 };
 
 window.likeStory = async (docName, currentLikes) => {
@@ -128,25 +130,13 @@ window.reportStory = async (docName, currentReports) => {
   loadStories();
 };
 
-async function runYearlyZavipe(items) {
-  const today = new Date();
-  const isJanFirst = (today.getMonth() === 0 && today.getDate() === 1);
-  const zavipeKey = "zavipe_done_" + today.getFullYear();
-  if (!isJanFirst || localStorage.getItem(zavipeKey)) return;
-
-  localStorage.setItem(zavipeKey, "true");
-  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-  const now = Date.now();
-
-  for (let s of items) {
-    if (!s.immune && s.likes <= 3 && (now - s.createdAt > thirtyDaysMs)) {
-      await fetch(`${HOST}/v1/${s.name}`, { method: "УДАЛИТЬ" });
-    }
-  }
-}
-
 function esc(s) {
-  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 async function loadStories() {
@@ -159,12 +149,13 @@ async function loadStories() {
 
     const items = docs.map(d => {
       const f = d.fields || {};
+      const rawDanger = f.danger?.stringValue || "danger-mid";
       return {
         name: d.name,
         title: f.title?.stringValue || "Без названия",
-        danger: f.danger?.stringValue || "danger-mid",
+        danger: ALLOWED_DANGER.includes(rawDanger) ? rawDanger : "danger-mid",
         dangerText: f.dangerText?.stringValue || "Класс ?",
-        author: f.author?.stringValue || "Учённый",
+        author: f.author?.stringValue || "Учёный",
         text: f.text?.stringValue || "",
         likes: Number(f.likes?.integerValue || 1),
         reports: Number(f.reports?.integerValue || 0),
@@ -176,7 +167,6 @@ async function loadStories() {
     items.sort((a, b) => b.createdAt - a.createdAt);
     status.textContent = "ДОСТУПНЫХ ДОКУМЕНТОВ: " + items.length;
     renderStories(items);
-    runYearlyZavipe(items);
   } catch (e) {
     status.textContent = "[ОШИБКА БАЗЫ]: " + e.message;
   }
@@ -199,12 +189,12 @@ function renderStories(items) {
       ? "<span style='color:#66cc66;'>документ канон</span>"
       : (!canRep
           ? "<span style='color:#6e663d;'>документ защищён 24ч</span>"
-          : `<button class='report-btn' onclick="reportStory('${s.name}',${s.reports})">[!] пожаловаться (${s.reports}/5)</button>`);
+          : `<button class='report-btn' onclick="reportStory('${esc(s.name)}',${s.reports})">[!] пожаловаться (${s.reports}/5)</button>`);
 
     feed.innerHTML += `
       <div class='story ${quar ? "quarantine" : ""}'>
         <div class='story-header'>
-          <span class='${esc(s.danger)}'>${esc(s.dangerText)}</span>
+          <span class='${s.danger}'>${esc(s.dangerText)}</span>
           <span>Агент: ${esc(s.author)}</span>
         </div>
         <div class='story-title-row'>
@@ -213,7 +203,7 @@ function renderStories(items) {
         </div>
         <div class='story-text'>${esc(s.text)}</div>
         <div class='story-actions'>
-          <button class='act-btn ${liked.includes(s.name) ? "liked" : ""}' onclick="likeStory('${s.name}',${s.likes})">👍 лайк (${s.likes})</button>
+          <button class='act-btn ${liked.includes(s.name) ? "liked" : ""}' onclick="likeStory('${esc(s.name)}',${s.likes})">👍 лайк (${s.likes})</button>
           ${repBtn}
         </div>
       </div>`;
